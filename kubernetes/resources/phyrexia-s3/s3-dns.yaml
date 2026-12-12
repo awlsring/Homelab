@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coredns-custom
+  namespace: kube-system
+data:
+  phyrexia-s3.server: |
+    s3.us-drig-1.drigs.org:53 {
+        forward . 10.10.10.10
+        cache 30
+    }
