@@ -1,0 +1,63 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: phyrexia-s3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: phyrexia-s3
+  namespace: phyrexia-s3
+spec:
+  ports:
+    - name: https
+      port: 9000
+      protocol: TCP
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: phyrexia-s3
+  namespace: phyrexia-s3
+  labels:
+    kubernetes.io/service-name: phyrexia-s3
+    endpointslice.kubernetes.io/managed-by: homelab
+addressType: IPv4
+ports:
+  - name: https
+    port: 9000
+    protocol: TCP
+endpoints:
+  - addresses: ["10.0.10.180"]
+    conditions:
+      ready: true
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: phyrexia-s3
+  namespace: phyrexia-s3
+  annotations:
+    cert-manager.io/cluster-issuer: prod
+    nginx.ingress.kubernetes.io/backend-protocol: HTTPS
+    nginx.ingress.kubernetes.io/proxy-body-size: "0"
+    nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [s3.us-drig-1.drigs.org]
+      secretName: phyrexia-s3-tls
+  rules:
+    - host: s3.us-drig-1.drigs.org
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: phyrexia-s3
+                port:
+                  number: 9000
