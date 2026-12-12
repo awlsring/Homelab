@@ -54,7 +54,7 @@ export class GatusChart extends HomelabChart {
     const cluster = new Cluster(this, "cluster", {
       instances: 2,
       storage: {
-        storageClass: "ceph-block",
+        storageClass: "longhorn",
         size: Size.gibibytes(5),
       },
       database: {

@@ -1,0 +1,68 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: phyrexia-etcd-copy
+  namespace: kube-system
+spec:
+  schedule: "30 8,20 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          nodeSelector:
+            node-role.kubernetes.io/etcd: "true"
+          containers:
+          - name: copy
+            image: amazon/aws-cli:2.22.35@sha256:6977c83ae3dc99f28fcf8276b9ea5eec33833cd5be40574b34112e98113ec7a2
+            command: [/bin/bash, -ec]
+            args:
+            - |
+              set -uo pipefail
+              latest=
+              for f in /snapshots/etcd-snapshot-*; do
+                [[ -f "$f" && ! -L "$f" && -s "$f" && "$f" -nt "$latest" ]] && latest=$f
+              done
+              test -n "$latest"
+              file=$(basename "$latest")
+              [[ "$file" =~ ^etcd-snapshot-[a-z0-9-]+-([0-9]{10})$ ]]
+              age=$(( $(date +%s) - BASH_REMATCH[1] ))
+              (( age > 120 && age < 46800 ))
+              bucket=homelab-k3s-etcd
+              key=snapshots/$file
+              s3() { aws --endpoint-url https://10.0.10.180:9000 s3api "$@" --bucket "$bucket"; }
+              digest=$(sha256sum "$latest")
+              s3 put-object --key "$key" --body "$latest" --metadata "sha256=${digest%% *}" >/dev/null
+              aws --endpoint-url https://10.0.10.180:9000 s3 cp "s3://$bucket/$key" - --only-show-errors | sha256sum -c <(echo "${digest%% *}  -")
+              echo "Verified $key"
+              old=$(s3 list-objects-v2 --prefix snapshots/etcd-snapshot- --query 'reverse(sort_by(Contents,&LastModified))[28:].Key' --output text)
+              for obj in $old; do
+                [[ "$obj" =~ ^snapshots/etcd-snapshot-[a-z0-9-]+-[0-9]{10}$ && "$obj" != "$key" ]] || continue
+                s3 delete-object --key "$obj"
+              done
+            env:
+            - {name: AWS_DEFAULT_REGION, value: us-east-1}
+            - {name: AWS_CA_BUNDLE, value: /trust/AWS_CERT}
+            - {name: AWS_EC2_METADATA_DISABLED, value: "true"}
+            - {name: AWS_ACCESS_KEY_ID, valueFrom: {secretKeyRef: {name: phyrexia-s3-k3s-dr, key: AWS_ACCESS_KEY_ID}}}
+            - {name: AWS_SECRET_ACCESS_KEY, valueFrom: {secretKeyRef: {name: phyrexia-s3-k3s-dr, key: AWS_SECRET_ACCESS_KEY}}}
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: {drop: ["ALL"]}
+            volumeMounts:
+            - {name: snapshots, mountPath: /snapshots, readOnly: true}
+            - {name: ca, mountPath: /trust, readOnly: true}
+          volumes:
+          - name: snapshots
+            hostPath: {path: /var/lib/rancher/k3s/server/db/snapshots, type: Directory}
+          - name: ca
+            secret:
+              secretName: phyrexia-s3-k3s-dr
+              items: [{key: AWS_CERT, path: AWS_CERT}]

@@ -9,7 +9,6 @@ import { CloudnativePgChart } from "../charts/platforms/cloudnative-pg-operator"
 import { CloudflareOperatorChart } from "../charts/platforms/cloudflare-operator";
 import { OTELOperatorChart } from "../charts/platforms/otel-operator";
 import { TempoOperatorChart } from "../charts/platforms/tempo-operator";
-import { LokiChart } from "../charts/platforms/loki";
 
 const BLOCK_STORAGE_CLASS = "longhorn";
 
@@ -19,7 +18,7 @@ export class PlatformModule extends Module {
 
     new MonitoringChart(app, "monitoring", {
       prometheus: {
-        storageSize: Size.gibibytes(500),
+        storageSize: Size.gibibytes(50),
         storageClass: BLOCK_STORAGE_CLASS,
         retention: Duration.days(14),
         scapeTargets: [
@@ -94,7 +93,5 @@ export class PlatformModule extends Module {
     new OTELOperatorChart(app, "otel-operator");
 
     new TempoOperatorChart(app, "tempo-operator");
-
-    new LokiChart(app, "loki");
   }
 }

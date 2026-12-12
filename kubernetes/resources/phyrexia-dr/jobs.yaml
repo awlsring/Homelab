@@ -1,0 +1,25 @@
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: nas-daily
+  namespace: longhorn-system
+spec:
+  name: nas-daily
+  task: backup
+  groups: [nas]
+  cron: "15 10 * * *"
+  retain: 14
+  concurrency: 1
+---
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: nas-weekly
+  namespace: longhorn-system
+spec:
+  name: nas-weekly
+  task: backup
+  groups: [nas]
+  cron: "15 16 * * 0"
+  retain: 8
+  concurrency: 1

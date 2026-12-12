@@ -6,6 +6,7 @@ import {
   EnvValue,
   Probe,
   Protocol,
+  Secret,
   SecretValue,
   Service,
   ServiceAccount,
@@ -41,6 +42,16 @@ export class Forgejo extends Construct {
     super(scope, id);
     const image = `${IMAGE}:${props.imageTag}`;
 
+    const attachments = Secret.fromSecretName(
+      this,
+      "attachment-storage",
+      "phyrexia-s3-forgejo"
+    );
+    const ca = Volume.fromSecret(this, "attachment-ca", attachments, {
+      name: "attachment-ca",
+      items: { AWS_CERT: { path: "phyrexia.pem" } },
+    });
+
     const serviceAccount = new ServiceAccount(this, "service-account", {
       automountToken: true,
     });
@@ -75,6 +86,23 @@ export class Forgejo extends Construct {
             FORGEJO__service__DISABLE_REGISTRATION: EnvValue.fromValue("true"),
             FORGEJO__database__DB_TYPE: EnvValue.fromValue("postgres"),
             FORGEJO__metrics__ENABLED: EnvValue.fromValue("true"),
+            SSL_CERT_DIR: EnvValue.fromValue("/etc/ssl/certs:/etc/phyrexia"),
+            FORGEJO__attachment__STORAGE_TYPE: EnvValue.fromValue("minio"),
+            FORGEJO__attachment__MINIO_ENDPOINT: EnvValue.fromValue(
+              "10.0.10.180:9000"
+            ),
+            FORGEJO__attachment__MINIO_USE_SSL: EnvValue.fromValue("true"),
+            FORGEJO__attachment__MINIO_BUCKET: EnvValue.fromValue("homelab-forgejo"),
+            FORGEJO__attachment__MINIO_BASE_PATH: EnvValue.fromValue("attachments/"),
+            FORGEJO__attachment__MINIO_LOCATION: EnvValue.fromValue("us-east-1"),
+            FORGEJO__attachment__MINIO_ACCESS_KEY_ID: EnvValue.fromSecretValue({
+              secret: attachments,
+              key: "AWS_ACCESS_KEY_ID",
+            }),
+            FORGEJO__attachment__MINIO_SECRET_ACCESS_KEY: EnvValue.fromSecretValue({
+              secret: attachments,
+              key: "AWS_SECRET_ACCESS_KEY",
+            }),
             FORGEJO__database__HOST: EnvValue.fromValue(
               props.database.hostname
             ),
@@ -122,10 +150,7 @@ export class Forgejo extends Construct {
               volume: props.volume,
               path: "/var/lib/gitea",
             },
-            // {
-            //   volume: props.repositoriesVolume,
-            //   path: "/var/lib/gitea/git/repositories",
-            // },
+            { volume: ca, path: "/etc/phyrexia", readOnly: true },
           ],
         },
       ],

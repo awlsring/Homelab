@@ -65284,12 +65284,14 @@ spec:
   shards: 1
   storage:
     volumeClaimTemplate:
+      metadata:
+        name: prom-tsdb-v2
       spec:
         accessModes:
           - ReadWriteOnce
         resources:
           requests:
-            storage: 500Gi
+            storage: 50Gi
         storageClassName: longhorn
   tsdb:
     outOfOrderTimeWindow: 0s

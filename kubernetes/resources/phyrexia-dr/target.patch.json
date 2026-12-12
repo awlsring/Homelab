@@ -1,0 +1,6 @@
+{
+  "spec": {
+    "backupTargetURL": "s3://homelab-longhorn-backups@us-east-1/",
+    "credentialSecret": "phyrexia-s3-longhorn-dr"
+  }
+}

@@ -147,6 +147,30 @@ spec:
               value: postgres
             - name: FORGEJO__metrics__ENABLED
               value: "true"
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/phyrexia
+            - name: FORGEJO__attachment__STORAGE_TYPE
+              value: minio
+            - name: FORGEJO__attachment__MINIO_ENDPOINT
+              value: 10.0.10.180:9000
+            - name: FORGEJO__attachment__MINIO_USE_SSL
+              value: "true"
+            - name: FORGEJO__attachment__MINIO_BUCKET
+              value: homelab-forgejo
+            - name: FORGEJO__attachment__MINIO_BASE_PATH
+              value: attachments/
+            - name: FORGEJO__attachment__MINIO_LOCATION
+              value: us-east-1
+            - name: FORGEJO__attachment__MINIO_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  key: AWS_ACCESS_KEY_ID
+                  name: phyrexia-s3-forgejo
+            - name: FORGEJO__attachment__MINIO_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: AWS_SECRET_ACCESS_KEY
+                  name: phyrexia-s3-forgejo
             - name: FORGEJO__database__HOST
               value: forgejo-db-c881dbc4-rw
             - name: FORGEJO__database__NAME
@@ -202,6 +226,9 @@ spec:
           volumeMounts:
             - mountPath: /var/lib/gitea
               name: pvc-forgejo-data-pvc-c8a47722
+            - mountPath: /etc/phyrexia
+              name: attachment-ca
+              readOnly: true
       dnsPolicy: ClusterFirst
       hostNetwork: false
       restartPolicy: Always
@@ -217,6 +244,12 @@ spec:
           persistentVolumeClaim:
             claimName: forgejo-data-pvc-c8a47722
             readOnly: false
+        - name: attachment-ca
+          secret:
+            items:
+              - key: AWS_CERT
+                path: phyrexia.pem
+            secretName: phyrexia-s3-forgejo
 ---
 apiVersion: v1
 kind: Service

@@ -131,7 +131,8 @@ export class MonitoringChart extends HomelabChart {
               ...this.makeVolumeClaimTemplate(
                 props?.prometheus?.storageSize ??
                   DEFAULT_PROMETHEUS_STORAGE_SIZE,
-                props?.prometheus?.storageClass ?? DEFAULT_STORAGE_CLASS
+                props?.prometheus?.storageClass ?? DEFAULT_STORAGE_CLASS,
+                "prom-tsdb-v2"
               ),
             },
             ruleSelectorNilUsesHelmValues: false,
@@ -243,9 +244,14 @@ export class MonitoringChart extends HomelabChart {
     };
   }
 
-  private makeVolumeClaimTemplate(size: Size, storageClass: string) {
+  private makeVolumeClaimTemplate(
+    size: Size,
+    storageClass: string,
+    name?: string
+  ) {
     return {
       volumeClaimTemplate: {
+        ...(name ? { metadata: { name } } : {}),
         spec: {
           storageClassName: storageClass,
           accessModes: [PersistentVolumeAccessMode.READ_WRITE_ONCE],
