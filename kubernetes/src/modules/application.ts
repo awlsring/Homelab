@@ -1,3 +1,4 @@
+import { OpenCloudChart } from "../charts/applications/opencloud";
 import { App, Size } from "cdk8s";
 import { Module } from "./modules";
 import { AudioBookshelfChart } from "../charts/applications/audiobookshelf";
@@ -5,7 +6,7 @@ import { ServiceType } from "cdk8s-plus-31";
 import { ImmichChart } from "../charts/applications/immich";
 import { BlueskyPdsChart } from "../charts/applications/bluesky-pds";
 import { TPLinkPlugExporterChart } from "../charts/applications/tplink-plug-exporter";
-import { Configuration } from "../config/configuration";
+import { Configuration, getMachineFromInventory } from "../config/configuration";
 import { TerraformBackendChart } from "../charts/applications/terraform-backend";
 import { GatusChart } from "../charts/applications/gatus";
 import {
@@ -30,6 +31,8 @@ export const ONEPASSWORD_SECRET_STORE = "onepassword-secret-store";
 export class ApplicationModule extends Module {
   constructor(app: App, config: Configuration) {
     super(app, config);
+
+    new OpenCloudChart(app, getMachineFromInventory("phyrexia").ipv4);
 
     new AudioBookshelfChart(app, "audiobookshelf", {
       namespace: "audiobookshelf",

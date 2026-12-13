@@ -1,0 +1,40 @@
+{
+  "app_name": "opencloud",
+  "custom_app": true,
+  "custom_compose_config": {
+    "services": {
+      "opencloud": {
+        "image": "opencloudeu/opencloud-rolling:9.3.0@sha256:2d3d00e9715293da453c06a5120624eb502fc78ecfe82226da6cb56ff0963278",
+        "user": "568:568",
+        "restart": "unless-stopped",
+        "entrypoint": ["/bin/sh", "-ec"],
+        "command": ["if [ ! -s /etc/opencloud/opencloud.yaml ]; then test -z \"$$(ls -A /var/lib/opencloud)\" && test -z \"$$(ls -A /etc/opencloud)\" || exit 1; opencloud init; fi; exec opencloud server"],
+        "environment": {
+          "OC_URL": "https://drive.us-drig-1.drigs.org",
+          "OC_CONFIG_DIR": "/etc/opencloud",
+          "OC_BASE_DATA_PATH": "/var/lib/opencloud",
+          "OC_INSECURE": "false",
+          "PROXY_TLS": "false",
+          "PROXY_HTTP_ADDR": "0.0.0.0:9200",
+          "STORAGE_USERS_DRIVER": "posix"
+        },
+        "volumes": [
+          {"type":"bind","source":"/mnt/WD-6D-8T/opencloud/config","target":"/etc/opencloud","bind":{"create_host_path":false}},
+          {"type":"bind","source":"/mnt/WD-6D-8T/opencloud/data","target":"/var/lib/opencloud","bind":{"create_host_path":false}}
+        ]
+      },
+      "ingress-filter": {
+        "image": "haproxy:3.2-alpine@sha256:eafff59d618230cbbfac285637a1d4e8320b44f36d5fafde41926e86b2bb126e",
+        "restart": "unless-stopped",
+        "depends_on": ["opencloud"],
+        "ports": ["10.0.10.180:30259:30259"],
+        "configs": [{"source":"filter","target":"/usr/local/etc/haproxy/haproxy.cfg"}]
+      }
+    },
+    "configs": {
+      "filter": {
+        "content": "defaults\n  mode tcp\n  timeout connect 5s\n  timeout client 1h\n  timeout server 1h\nresolvers docker\n  nameserver dns 127.0.0.11:53\nlisten ingress\n  bind :30259\n  tcp-request connection reject unless { src 10.0.10.69 10.0.10.101 10.0.10.102 }\n  server app opencloud:9200 resolvers docker init-addr libc,none check\n"
+      }
+    }
+  }
+}

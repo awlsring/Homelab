@@ -47,7 +47,7 @@ function loadInventory(): Inventory {
 
 const inventory = loadInventory();
 
-function getMachineFromInventory(hostname: string): InventoryMachine {
+export function getMachineFromInventory(hostname: string): InventoryMachine {
   for (const [key, value] of Object.entries(inventory.machines)) {
     if (key === hostname) {
       return value;

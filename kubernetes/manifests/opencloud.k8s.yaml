@@ -1,0 +1,66 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: opencloud
+  namespace: opencloud
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opencloud
+  namespace: opencloud
+spec:
+  externalIPs: []
+  ports:
+    - name: web
+      port: 30259
+      targetPort: 30259
+  type: ClusterIP
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  labels:
+    endpointslice.kubernetes.io/managed-by: homelab-cdk8s
+    kubernetes.io/service-name: opencloud
+  name: opencloud-phyrexia-c880e4e6
+  namespace: opencloud
+addressType: IPv4
+endpoints:
+  - addresses:
+      - 10.0.10.180
+    conditions:
+      ready: true
+ports:
+  - name: web
+    port: 30259
+    protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  annotations:
+    cert-manager.io/cluster-issuer: prod
+    nginx.ingress.kubernetes.io/proxy-body-size: 10g
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+  name: opencloud-drive-c83d24e7
+  namespace: opencloud
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: drive.us-drig-1.drigs.org
+      http:
+        paths:
+          - backend:
+              service:
+                name: opencloud
+                port:
+                  number: 30259
+            path: /
+            pathType: Prefix
+  tls:
+    - hosts:
+        - drive.us-drig-1.drigs.org
+      secretName: opencloud-tls
