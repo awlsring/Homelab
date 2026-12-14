@@ -3,7 +3,23 @@
 Run commands from the repository root in `nix develop`. Put independent
 roots in `terraform/stacks/<name>/`. Each root declares its own state key
 and links to the shared [encryption settings](encryption.tf). [backend.hcl](backend.hcl) holds the shared S3
-settings. The [CDKTF project](../cdktf/) still uses PostgreSQL.
+settings for all three stacks. Machine installation and updates stay in
+[provision.sh](../scripts/provision.sh) and [deploy.sh](../scripts/deploy.sh).
+
+## Backblaze database backups
+
+The `backblaze` stack manages the existing private bucket
+`awlsring-homelab-cnpg-db-backups`. Its import block identifies the original
+bucket. The configuration enables SSE-B2 encryption and guards against
+destruction. Database backup schedules and credentials remain with the
+applications. OpenTofu state lives on TrueNAS under
+`backblaze/terraform.tfstate`.
+
+Run `just tf-init backblaze` and `just tf-plan backblaze`. The wrapper reads
+`terraform.backblaze.accessKeyId` and `terraform.backblaze.secretAccessKey`
+from SOPS and passes them to the provider through its environment.
+If the plan proposes creating or replacing the bucket, check the state
+key and import ID before applying.
 
 ## Local checks
 

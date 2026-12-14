@@ -7,7 +7,6 @@ import { ImmichChart } from "../charts/applications/immich";
 import { BlueskyPdsChart } from "../charts/applications/bluesky-pds";
 import { TPLinkPlugExporterChart } from "../charts/applications/tplink-plug-exporter";
 import { Configuration, getMachineFromInventory } from "../config/configuration";
-import { TerraformBackendChart } from "../charts/applications/terraform-backend";
 import { GatusChart } from "../charts/applications/gatus";
 import {
   GatusAlertType,
@@ -209,15 +208,6 @@ export class ApplicationModule extends Module {
         ingressClass: "nginx",
         hostname: "identity.us-drig-1.drigs.org",
         certIssuer: "prod",
-      },
-    });
-
-    new TerraformBackendChart(app, "terraform-backend", {
-      secretStore: "onepassword-secret-store",
-      namespace: "terraform-backend",
-      storage: {
-        storageClass: "local-path",
-        size: Size.gibibytes(5),
       },
     });
 

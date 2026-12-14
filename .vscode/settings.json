@@ -1,4 +1,4 @@
 {
-  "eslint.workingDirectories": ["kubernetes", "cdktf"],
+  "eslint.workingDirectories": ["kubernetes"],
   "eslint.validate": ["typescript", "typescriptreact"]
 }

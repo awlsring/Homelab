@@ -58,7 +58,12 @@ if [[ $action == init ]]; then
   exec tofu -chdir="$dir" init -input=false -backend-config="$root/backend.hcl"
 fi
 
-if [[ $stack == unifi ]]; then
+if [[ $stack == backblaze ]]; then
+  B2_APPLICATION_KEY_ID=$(secret '["backblaze"]["accessKeyId"]')
+  B2_APPLICATION_KEY=$(secret '["backblaze"]["secretAccessKey"]')
+  export B2_APPLICATION_KEY_ID B2_APPLICATION_KEY
+  exec tofu -chdir="$dir" "$action" -lock-timeout=30s "$@"
+elif [[ $stack == unifi ]]; then
   UNIFI_API_KEY=$(secret '["unifi"]["apiKey"]')
   export UNIFI_API_KEY
 elif [[ $stack == truenas ]]; then

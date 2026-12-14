@@ -97,9 +97,6 @@
       ...
     }: {
       default = pkgs.mkShell {
-        env = {
-          TERRAFORM_BINARY_NAME = "tofu";
-        };
         shellHook = ''
           export KUBECONFIG="$HOME/.kube/config"
           export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
@@ -111,7 +108,6 @@
           nodejs_22
           yarn
           direnv
-          # nodePackages.cdktf-cli
           opentofu
           cdk8s-cli
           kubernetes-helm

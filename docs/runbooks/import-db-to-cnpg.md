@@ -1,36 +1,36 @@
-# Import DB into CPNG
+# Import DB into CloudNativePG
 
-Importing an external database into CPNG requires adding an import section under the `initdb` portion on the cluster bootstrap options
+Importing an external database into CloudNativePG requires adding an import section under the `initdb` portion on the cluster bootstrap options
 
-Example:
+Use the following example with your own source host and credentials.
 
 ```yaml
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
-  name: terraform-backend-cluster-c824bab6
-  namespace: terraform-backend
+  name: example-db
+  namespace: example
 spec:
   bootstrap:
     initdb:
-      database: terraform
-      owner: terraform
+      database: app
+      owner: app
       secret:
-        name: terraform-backend-database-secret-c8e759fe
+        name: example-db-credentials
       import:
         type: microservice
         databases:
-          - terraform
+          - app
         source:
           externalCluster: cluster-pg96
   externalClusters:
     - name: cluster-pg96
       connectionParameters:
-        host: 10.0.10.223
-        user: terraform
-        dbname: terraform
+        host: 192.0.2.10
+        user: app
+        dbname: app
       password:
-        name: terraform-backend-database-secret-c8e759fe
+        name: example-db-credentials
         key: password
   instances: 1
   primaryUpdateStrategy: unsupervised
@@ -39,7 +39,7 @@ spec:
     storageClass: local-path
 ```
 
-This will import from the databse at 10.0.10.223 using the user and dbname specfied under external cluster. When done, the `import` section can be deleted from the cluster spec.
+This will import from the database at 192.0.2.10 using the user and dbname specified under external cluster. When done, the `import` section can be deleted from the cluster spec.
 
 ## References
 
