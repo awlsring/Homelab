@@ -37,7 +37,12 @@ in {
   # media server sync
   syncthing.enable = true;
 
-  # media server
+  # Restrict Jellyfin alone so Syncthing can still write completed downloads.
+  systemd.services.jellyfin = {
+    unitConfig.RequiresMountsFor = localMount;
+    serviceConfig.ReadOnlyPaths = [localMount];
+  };
+
   jellyfin = {
     enable = true;
     seerr = true;
