@@ -1,4 +1,4 @@
 {
-  "eslint.workingDirectories": ["kubernetes", "terraform"],
+  "eslint.workingDirectories": ["kubernetes", "cdktf"],
   "eslint.validate": ["typescript", "typescriptreact"]
 }

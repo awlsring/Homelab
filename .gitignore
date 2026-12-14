@@ -5,6 +5,8 @@ old
 **/cdktf.out
 **/cdktf.log
 **terraform.*.tfstate*
+/terraform/**/*.tfstate*
+/terraform/**/*.tfplan
 **/.gen
 **/.terraform
 **/tsconfig.tsbuildinfo
