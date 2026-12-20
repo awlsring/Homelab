@@ -141,10 +141,10 @@ After renewing a Mac lease, verify `ipconfig getpacket en0` and
 `ipconfig getra en0`. Query both Pi-hole addresses directly for
 `code.us-drig-1.drigs.org` and compare with system resolution.
 
-### Residential workers
+### TCGStack (VLAN 50)
 
 [workers.tf](stacks/unifi/workers.tf) owns VLAN 50 (`10.0.50.0/24`) and its
-dedicated firewall zone. Metrix uses DHCP at `10.0.50.201` on port 14 of
+dedicated Residential Workers firewall zone. Metrix uses DHCP at `10.0.50.201` on port 14 of
 `78:45:58:81:68:96`. The port drops tagged frames. Use OpenSSH over
 Tailscale (`100.88.88.7`) for management. Kubernetes uses the separate
 WireGuard address `10.254.0.15`.

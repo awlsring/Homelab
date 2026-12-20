@@ -110,7 +110,7 @@ resource "unifi_setting" "worker_mdns_boundary" {
 
 resource "unifi_network" "workers" {
   site               = "default"
-  name               = "Residential Workers"
+  name               = "TCGStack"
   purpose            = "corporate"
   enabled            = true
   setting_preference = "manual"
