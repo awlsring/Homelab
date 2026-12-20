@@ -264,3 +264,37 @@ resource "unifi_device_port" "volcor" {
 
   depends_on = [unifi_client.volcor]
 }
+
+import {
+  to = unifi_client.solana
+  id = "d8:3a:dd:bb:1d:cf"
+}
+
+resource "unifi_client" "solana" {
+  mac                    = "d8:3a:dd:bb:1d:cf"
+  name                   = "Solana"
+  fixed_ip_network_id    = unifi_network.workers.id
+  fixed_ip               = "10.0.50.153"
+  skip_forget_on_destroy = true
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+import {
+  to = unifi_device_port.solana
+  id = "78:45:58:81:68:96/19"
+}
+
+# Dedicated access port. Never allow a worker to select a different VLAN.
+resource "unifi_device_port" "solana" {
+  device_mac            = "78:45:58:81:68:96"
+  index                 = 19
+  name                  = "Solana"
+  native_networkconf_id = unifi_network.workers.id
+  forward               = "native"
+  tagged_vlan_mgmt      = "block_all"
+  poe_mode              = "auto"
+
+  depends_on = [unifi_client.solana]
+}

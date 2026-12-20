@@ -144,7 +144,7 @@ After renewing a Mac lease, verify `ipconfig getpacket en0` and
 ### TCGStack (VLAN 50)
 
 [workers.tf](stacks/unifi/workers.tf) owns VLAN 50 (`10.0.50.0/24`) and its
-dedicated Residential Workers firewall zone. All four worker access ports on
+dedicated Residential Workers firewall zone. All five worker access ports on
 `78:45:58:81:68:96` drop tagged frames. Use OpenSSH over Tailscale for management.
 
 | Worker | Port | DHCP reservation | Tailscale | Kubernetes over WireGuard |
@@ -153,6 +153,7 @@ dedicated Residential Workers firewall zone. All four worker access ports on
 | Misteria | 12 | `10.0.50.156` | `100.95.144.59` | `10.254.0.14` |
 | Eldraine | 17 | `10.0.50.103` | `100.90.91.23` | `10.254.0.10` |
 | Volcor | 5 (PoE) | `10.0.50.8` | `100.111.173.76` | `10.254.0.11` |
+| Solana | 19 (PoE) | `10.0.50.153` | `100.111.210.24` | `10.254.0.12` |
 
 Workers can initiate Internet connections. The gateway accepts only
 DHCP from workers. Both directions are blocked between workers and the
