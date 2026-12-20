@@ -202,3 +202,31 @@ resource "unifi_device_port" "misteria" {
 
   depends_on = [unifi_client.misteria]
 }
+
+import {
+  to = unifi_client.eldraine
+  id = "48:21:0b:59:a6:4a"
+}
+
+resource "unifi_client" "eldraine" {
+  mac                    = "48:21:0b:59:a6:4a"
+  name                   = "Eldraine"
+  fixed_ip_network_id    = unifi_network.workers.id
+  fixed_ip               = "10.0.50.103"
+  skip_forget_on_destroy = true
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# Dedicated access port. Never allow a worker to select a different VLAN.
+resource "unifi_device_port" "eldraine" {
+  device_mac            = "78:45:58:81:68:96"
+  index                 = 17
+  name                  = "Eldraine"
+  native_networkconf_id = unifi_network.workers.id
+  forward               = "native"
+  tagged_vlan_mgmt      = "block_all"
+
+  depends_on = [unifi_client.eldraine]
+}
