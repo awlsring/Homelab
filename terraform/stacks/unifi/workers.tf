@@ -298,3 +298,32 @@ resource "unifi_device_port" "solana" {
 
   depends_on = [unifi_client.solana]
 }
+
+import {
+  to = unifi_client.aria
+  id = "d8:3a:dd:bb:1d:d2"
+}
+
+resource "unifi_client" "aria" {
+  mac                    = "d8:3a:dd:bb:1d:d2"
+  name                   = "Aria"
+  fixed_ip_network_id    = unifi_network.workers.id
+  fixed_ip               = "10.0.50.158"
+  skip_forget_on_destroy = true
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# Dedicated access port. Never allow a worker to select a different VLAN.
+resource "unifi_device_port" "aria" {
+  device_mac            = "78:45:58:81:68:96"
+  index                 = 23
+  name                  = "Aria"
+  native_networkconf_id = unifi_network.workers.id
+  forward               = "native"
+  tagged_vlan_mgmt      = "block_all"
+  poe_mode              = "auto"
+
+  depends_on = [unifi_client.aria]
+}
