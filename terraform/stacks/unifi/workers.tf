@@ -230,3 +230,37 @@ resource "unifi_device_port" "eldraine" {
 
   depends_on = [unifi_client.eldraine]
 }
+
+import {
+  to = unifi_client.volcor
+  id = "2c:cf:67:57:b9:05"
+}
+
+resource "unifi_client" "volcor" {
+  mac                    = "2c:cf:67:57:b9:05"
+  name                   = "Volcor"
+  fixed_ip_network_id    = unifi_network.workers.id
+  fixed_ip               = "10.0.50.8"
+  skip_forget_on_destroy = true
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+import {
+  to = unifi_device_port.volcor
+  id = "78:45:58:81:68:96/5"
+}
+
+# Dedicated access port. Never allow a worker to select a different VLAN.
+resource "unifi_device_port" "volcor" {
+  device_mac            = "78:45:58:81:68:96"
+  index                 = 5
+  name                  = "Volcor"
+  native_networkconf_id = unifi_network.workers.id
+  forward               = "native"
+  tagged_vlan_mgmt      = "block_all"
+  poe_mode              = "auto"
+
+  depends_on = [unifi_client.volcor]
+}
