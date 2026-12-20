@@ -174,3 +174,31 @@ resource "unifi_device_port" "metrix" {
 
   depends_on = [unifi_client.metrix]
 }
+
+import {
+  to = unifi_client.misteria
+  id = "e8:ff:1e:d3:16:7a"
+}
+
+resource "unifi_client" "misteria" {
+  mac                    = "e8:ff:1e:d3:16:7a"
+  name                   = "Misteria"
+  fixed_ip_network_id    = unifi_network.workers.id
+  fixed_ip               = "10.0.50.156"
+  skip_forget_on_destroy = true
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# Dedicated access port. Never allow a worker to select a different VLAN.
+resource "unifi_device_port" "misteria" {
+  device_mac            = "78:45:58:81:68:96"
+  index                 = 12
+  name                  = "Misteria"
+  native_networkconf_id = unifi_network.workers.id
+  forward               = "native"
+  tagged_vlan_mgmt      = "block_all"
+
+  depends_on = [unifi_client.misteria]
+}

@@ -144,10 +144,13 @@ After renewing a Mac lease, verify `ipconfig getpacket en0` and
 ### TCGStack (VLAN 50)
 
 [workers.tf](stacks/unifi/workers.tf) owns VLAN 50 (`10.0.50.0/24`) and its
-dedicated Residential Workers firewall zone. Metrix uses DHCP at `10.0.50.201` on port 14 of
-`78:45:58:81:68:96`. The port drops tagged frames. Use OpenSSH over
-Tailscale (`100.88.88.7`) for management. Kubernetes uses the separate
-WireGuard address `10.254.0.15`.
+dedicated Residential Workers firewall zone. Both access ports on
+`78:45:58:81:68:96` drop tagged frames. Use OpenSSH over Tailscale for management.
+
+| Worker | Port | DHCP reservation | Tailscale | Kubernetes over WireGuard |
+| --- | --- | --- | --- | --- |
+| Metrix | 14 | `10.0.50.201` | `100.88.88.7` | `10.254.0.15` |
+| Misteria | 12 | `10.0.50.156` | `100.95.144.59` | `10.254.0.14` |
 
 Workers can initiate Internet connections. The gateway accepts only
 DHCP from workers. Both directions are blocked between workers and the
