@@ -1,0 +1,176 @@
+# Access to a worker from home goes through OpenSSH over Tailscale.
+# The gateway's Internal zone currently includes every other home LAN.
+locals {
+  home_zones = {
+    internal = "6c9378db-f691-4cfe-8e1f-46a418b4ddd3"
+    vpn      = "3dd3ad8a-ceb6-424f-9523-24be88c58527"
+    hotspot  = "c6dba751-4522-473e-a8f1-740f66ada4fd"
+    dmz      = "5612508c-3590-44b4-bf21-39ef76d673f9"
+  }
+  gateway_zone = "3f9518d6-c84b-4146-81c3-c57ecdb09bdb"
+}
+
+resource "unifi_firewall_zone" "workers" {
+  name = "Residential Workers"
+
+  # unifi_network owns zone membership.
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "unifi_firewall_policy" "workers_out" {
+  for_each   = local.home_zones
+  name       = "Block workers to ${each.key}"
+  action     = "BLOCK"
+  protocol   = "all"
+  ip_version = "BOTH"
+  source = {
+    zone_id         = unifi_firewall_zone.workers.id
+    matching_target = "ANY"
+  }
+  destination = {
+    zone_id         = each.value
+    matching_target = "ANY"
+  }
+}
+
+resource "unifi_firewall_policy" "workers_in" {
+  for_each   = local.home_zones
+  name       = "Block ${each.key} to workers"
+  action     = "BLOCK"
+  protocol   = "all"
+  ip_version = "BOTH"
+  source = {
+    zone_id         = each.value
+    matching_target = "ANY"
+  }
+  destination = {
+    zone_id         = unifi_firewall_zone.workers.id
+    matching_target = "ANY"
+  }
+}
+
+# UniFi appends custom policies within each zone pair. Permit DHCP first.
+resource "unifi_firewall_policy" "worker_dhcp" {
+  name       = "Allow worker DHCP"
+  action     = "ALLOW"
+  protocol   = "udp"
+  ip_version = "IPV4"
+  source = {
+    zone_id            = unifi_firewall_zone.workers.id
+    matching_target    = "ANY"
+    port_matching_type = "SPECIFIC"
+    port               = 68
+  }
+  destination = {
+    zone_id            = local.gateway_zone
+    matching_target    = "ANY"
+    port_matching_type = "SPECIFIC"
+    port               = 67
+  }
+}
+
+resource "unifi_firewall_policy" "worker_gateway" {
+  name       = "Block workers to gateway"
+  action     = "BLOCK"
+  protocol   = "all"
+  ip_version = "BOTH"
+  source = {
+    zone_id         = unifi_firewall_zone.workers.id
+    matching_target = "ANY"
+  }
+  destination = {
+    zone_id         = local.gateway_zone
+    matching_target = "ANY"
+  }
+
+  depends_on = [unifi_firewall_policy.worker_dhcp]
+}
+
+# Network 11 manages mDNS globally. Preserve discovery on the original LANs.
+resource "unifi_setting" "worker_mdns_boundary" {
+  site = "default"
+  mdns = {
+    enabled_for = "some"
+    enabled_for_network_ids = [
+      unifi_network.guest.id,
+      unifi_network.iot.id,
+      unifi_network.local_dns.id,
+      unifi_network.homelab.id,
+      unifi_network.security.id,
+      unifi_network.management.id,
+    ]
+    mode = "all"
+  }
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "unifi_network" "workers" {
+  site               = "default"
+  name               = "Residential Workers"
+  purpose            = "corporate"
+  enabled            = true
+  setting_preference = "manual"
+  auto_scale         = false
+  subnet             = "10.0.50.1/24"
+  vlan               = 50
+  firewall_zone_id   = unifi_firewall_zone.workers.id
+  internet_access    = true
+  multicast_dns      = false
+  upnp_lan_enabled   = false
+  ipv6 = {
+    interface_type = "none"
+  }
+  dhcp_server = {
+    enabled           = true
+    conflict_checking = true
+    start             = "10.0.50.6"
+    stop              = "10.0.50.254"
+    leasetime         = "24h0m0s"
+    dns = {
+      enabled = true
+      servers = ["1.1.1.1", "9.9.9.9"]
+    }
+  }
+
+  depends_on = [
+    unifi_firewall_policy.worker_gateway,
+    unifi_firewall_policy.workers_in,
+    unifi_firewall_policy.workers_out,
+    unifi_setting.worker_mdns_boundary,
+  ]
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+import {
+  to = unifi_client.metrix
+  id = "e8:ff:1e:d6:79:eb"
+}
+
+resource "unifi_client" "metrix" {
+  mac                    = "e8:ff:1e:d6:79:eb"
+  name                   = "Metrix"
+  fixed_ip_network_id    = unifi_network.workers.id
+  fixed_ip               = "10.0.50.201"
+  skip_forget_on_destroy = true
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# Dedicated access port. Never allow a worker to select a different VLAN.
+resource "unifi_device_port" "metrix" {
+  device_mac            = "78:45:58:81:68:96"
+  index                 = 14
+  name                  = "Metrix"
+  native_networkconf_id = unifi_network.workers.id
+  forward               = "native"
+  tagged_vlan_mgmt      = "block_all"
+
+  depends_on = [unifi_client.metrix]
+}

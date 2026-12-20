@@ -119,7 +119,7 @@ separate recovery work.
 
 ## UniFi networks
 
-The six LANs are imported by name with destruction protection. WAN
+The six original LANs are imported by name with destruction protection. WAN
 settings remain outside this stack. Use `just tf-init unifi` and
 `just tf-plan unifi` to review changes. `just tf-apply unifi` prompts
 before applying.
@@ -140,3 +140,27 @@ remove old addresses. Check for those when renumbering.
 After renewing a Mac lease, verify `ipconfig getpacket en0` and
 `ipconfig getra en0`. Query both Pi-hole addresses directly for
 `code.us-drig-1.drigs.org` and compare with system resolution.
+
+### Residential workers
+
+[workers.tf](stacks/unifi/workers.tf) owns VLAN 50 (`10.0.50.0/24`) and its
+dedicated firewall zone. Metrix uses DHCP at `10.0.50.201` on port 14 of
+`78:45:58:81:68:96`. The port drops tagged frames. Use OpenSSH over
+Tailscale (`100.88.88.7`) for management. Kubernetes uses the separate
+WireGuard address `10.254.0.15`.
+
+Workers can initiate Internet connections. The gateway accepts only
+DHCP from workers. Both directions are blocked between workers and the
+Internal, VPN, Hotspot and DMZ zones. DHCP advertises `1.1.1.1` and
+`9.9.9.9`. IPv6 routing and mDNS reflection are off for VLAN 50. The mDNS
+allowlist explicitly preserves the original six LANs. Review it when adding
+networks. The gateway cannot isolate peers on the same Ethernet segment.
+
+Before moving another worker, verify the MAC and dedicated switch port,
+cordon it and wait for jobs to finish. Stage the reservation before setting
+the access port, then renew DHCP locally or with a scheduled link reset.
+Verify the lease, blocked home services, Tailscale, WireGuard and the cloud
+worker qualification checks before restoring scheduling. If management
+fails, use the console to check the lease and link. To revert a port move,
+explicitly restore its previous native network, tagging and DHCP settings,
+then renew the lease. Removing a port from state does not reset the switch.
